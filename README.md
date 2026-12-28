@@ -1,4 +1,4 @@
-> **The branch `qlab` of this fork** is the release v0.8.0 with one change: Ignition holds a process that compiles forwards to take 5 GiB in place of 32, as they do on DGX Spark, the branch `ignition-gb10`. A home lab builds its image of the exporter from it. Everything else is the work of [NVIDIA/hyperflare-inference](https://github.com/NVIDIA/hyperflare-inference).
+> **The branch `qlab` of this fork** is the release v0.8.0 with two changes, a branch each: `ignition-gb10`, Ignition holds a process that compiles forwards to take 5 GiB in place of 32, as they do on DGX Spark; `encode-server-wait`, a server of an embedding core goes on after its start in place of shutting down at once. A home lab builds its images of the server and of the exporter from it. Everything else is the work of [NVIDIA/hyperflare-inference](https://github.com/NVIDIA/hyperflare-inference).
 
 <p align="center">
   <img src="docs/images/hyperflare.png" alt="Flare — ASCII wordmark above a supermassive solar flare" width="912">
