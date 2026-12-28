@@ -2300,16 +2300,15 @@ impl EncodeRuntime {
         self.stop.store(true, Ordering::Release);
     }
 
+    /// Waits up to `timeout` for the worker to finish and returns whether it is still running,
+    /// as the text and diffusion runtimes do for [`super::Server::wait`].
     pub fn wait(&self, timeout: Duration) -> bool {
         let (lock, condvar) = &*self.finished;
-        let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        if *guard {
-            return true;
-        }
-        let (guard, _) = condvar
-            .wait_timeout_while(guard, timeout, |done| !*done)
+        let finished = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let (finished, _) = condvar
+            .wait_timeout_while(finished, timeout, |finished| !*finished)
             .unwrap_or_else(|e| e.into_inner());
-        *guard
+        !*finished
     }
 
     pub fn close(&self) -> Shutdown {
@@ -2955,6 +2954,19 @@ pub(crate) mod tests {
         // Exceeding max item tokens or packed capacity returns None.
         assert!(catalog.select_bucket(1, 65, 65).is_none());
         assert!(catalog.select_bucket(9, 18, 2).is_none());
+    }
+
+    #[test]
+    fn encode_runtime_wait_reports_a_running_worker() {
+        let (config, manifest) =
+            encode_fixture(&[(1, 8, 8)], OutputKind::EmbeddingF32, 4, false, None);
+        let (exec, _, _, _) = FakeEncodeExecutor::new(manifest.clone(), OutputKind::EmbeddingF32, 4);
+        let runtime =
+            EncodeRuntime::start_with_executor(&manifest, config, 16, move || Ok(exec)).unwrap();
+
+        assert!(runtime.wait(Duration::from_millis(10)));
+        runtime.request_stop();
+        assert!(!runtime.wait(Duration::from_secs(5)));
     }
 
     #[tokio::test]
